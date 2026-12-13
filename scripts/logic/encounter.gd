@@ -1,3 +1,4 @@
+class_name Encounter
 extends RefCounted
 ## Une rencontre : une créature (4 segments) ou un gardien (6 segments).
 ## Une bonne réponse retire exactement un segment, une erreur ne retire rien, l'indice est gratuit.

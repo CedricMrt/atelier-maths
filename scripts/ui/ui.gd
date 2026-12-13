@@ -2,15 +2,17 @@ extends RefCounted
 ## Petits outils pour construire l'interface par code (boutons, étiquettes, styles).
 
 ## Palette tirée du logo : fond bleu-vert, boutons orange, étoile dorée, chapeau violet.
-const SKY_TOP := Color(0.0, 0.27, 0.46)
-const SKY_BOTTOM := Color(0.0, 0.46, 0.64)
+const SKY_TOP := Color(0.035, 0.18, 0.24)
+const SKY_BOTTOM := Color(0.06, 0.33, 0.36)
 const BACKGROUND := SKY_TOP
 const ORANGE := Color(1.0, 0.48, 0.10)
 const GOLD := Color(0.98, 0.72, 0.14)
 const CREAM := Color(1.0, 0.95, 0.88)
 const DARK_TEXT := Color(0.07, 0.14, 0.25)
-const NEUTRAL_BUTTON := Color(0.16, 0.33, 0.50)   # « Annuler », « Retour »…
-const TILE := Color(0.04, 0.30, 0.50)             # cartes des joueurs
+const DARK := DARK_TEXT
+const TEAL := Color(0.13, 0.82, 0.76)
+const NEUTRAL_BUTTON := Color(0.10, 0.25, 0.33)   # « Annuler », « Retour »…
+const TILE := Color(0.04, 0.26, 0.31)             # cartes des joueurs
 const SOFT_TEXT := Color(0.86, 0.96, 1.0)         # texte secondaire sur le fond
 
 const FONT_BOLD := "res://assets/fonts/static/Fredoka-Bold.ttf"
