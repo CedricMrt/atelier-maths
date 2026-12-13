@@ -22,6 +22,8 @@ var _cards: HBoxContainer
 var _title: Label
 var _mana: Label
 var _stars: Label
+var _gems: ManaGems
+var _mana_count: Label
 
 func setup(id: String) -> void:
 	profile_id = id
@@ -50,6 +52,15 @@ func _build() -> void:
 	left.add_child(_title)
 	_mana = Ui.label("", 23, Ui.CREAM)
 	left.add_child(_mana)
+	# Le mana : 5 cristaux, un par gardien vaincu. Le prochain à gagner bat doucement.
+	var mana_row := HBoxContainer.new()
+	mana_row.add_theme_constant_override("separation", 12)
+	left.add_child(mana_row)
+	mana_row.add_child(Ui.label("Mana", 22, Color(0.80, 0.70, 1.0)))
+	_gems = ManaGems.new(34.0)
+	mana_row.add_child(_gems)
+	_mana_count = Ui.label("", 22, Color(0.80, 0.70, 1.0))
+	mana_row.add_child(_mana_count)
 	var right := VBoxContainer.new()
 	top.add_child(right)
 	_stars = Ui.label("", 25, Ui.GOLD)
@@ -77,10 +88,10 @@ func _refresh() -> void:
 		return
 	var avatar: Dictionary = Avatars.get_avatar(String(_profile.get("avatar_id", "")))
 	var m := Profiles.mana(profile_id)
-	var mana_text := ""
-	for i in Zones.COUNT:
-		mana_text += "◆" if i < m else "◇"
-	_mana.text = "%s, %s    Mana %s" % [String(_profile["name"]), String(avatar["label"]), mana_text]
+	_mana.text = "%s, %s" % [String(_profile["name"]), String(avatar["label"])]
+	_gems.value = m
+	_gems.pulse_next = m < Zones.COUNT
+	_mana_count.text = "%d / %d" % [m, Zones.COUNT]
 	_stars.text = "★ %d" % int(_profile.get("stars", 0))
 	for c in _cards.get_children():
 		c.queue_free()

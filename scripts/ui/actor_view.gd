@@ -22,21 +22,40 @@ var _current_facing := 0.0
 var _current_height := 2.0
 var _run_tween: Tween
 var _pivot_base_y := 0.0
+var _active := true
+var _ready_to_pose := false
 
-func setup_model(path: String, target_height := 2.0, facing := 0.0, use_animation := false) -> void:
+## Instant (en secondes) de l'animation de repos utilisé pour la pose figée des personnages inactifs.
+const STILL_POSE_TIME := 0.5
+## Marge sous les pieds, en unités du monde, pour que l'ombre et les orteils ne soient pas coupés.
+const FEET_MARGIN := 0.12
+
+## Affiche un personnage.
+##   target_height : hauteur du personnage.
+##   ppu           : si > 0, « échelle du monde » : 1 unité = ppu pixels, le même pour tous les personnages.
+##                   Un petit monstre est alors vraiment plus petit qu'un boss, au lieu d'être agrandi
+##                   pour remplir son cadre. Si 0 : le personnage est cadré pour remplir son cadre.
+##   max_width     : en échelle du monde, largeur maximale (un monstre très large est réduit).
+##   active        : faux = figé en pose de repos (rendu une seule fois, rien à calculer ensuite).
+##                   On peut le réveiller ensuite avec set_active(true).
+func setup_model(path: String, target_height := 2.0, facing := 0.0, use_animation := false, ppu := 0.0, max_width := 0.0, active := true) -> void:
 	_current_path = path
 	_current_facing = facing
 	_current_height = target_height
 	animated = use_animation
+	_active = active or not use_animation
 	if custom_minimum_size == Vector2.ZERO:
 		custom_minimum_size = Vector2(320, 380)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stretch = true
 	viewport = SubViewport.new()
-	viewport.size = Vector2i(320, 380)
+	var view_px: Vector2 = custom_minimum_size
+	if get("size") is Vector2 and (get("size") as Vector2).x > 1.0 and (get("size") as Vector2).y > 1.0:
+		view_px = get("size")
+	viewport.size = Vector2i(int(view_px.x), int(view_px.y))
 	viewport.transparent_bg = true
 	viewport.own_world_3d = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if animated else SubViewport.UPDATE_ONCE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if (animated and _active) else SubViewport.UPDATE_ONCE
 	add_child(viewport)
 
 	world = Node3D.new()
@@ -78,23 +97,74 @@ func setup_model(path: String, target_height := 2.0, facing := 0.0, use_animatio
 	var bounds := _bounds(model)
 	var size := bounds.size
 	var scale_factor := target_height / maxf(size.y, 0.001)
+
+	if ppu > 0.0 and max_width > 0.0:
+		# Largeur vue de côté : le personnage est tourné de `facing` autour de l'axe vertical.
+		var seen_width := absf(cos(facing)) * size.x + absf(sin(facing)) * size.z
+		scale_factor = minf(scale_factor, max_width / maxf(seen_width, 0.001))
+
 	pivot.scale = Vector3.ONE * scale_factor
 	var center := bounds.get_center()
 	pivot.position = Vector3(-center.x * scale_factor, -bounds.position.y * scale_factor, -center.z * scale_factor)
 	pivot.rotation.y = facing
 	_pivot_base_y = pivot.position.y
-	# cadre la caméra sur le personnage
-	var width := size.x * scale_factor
-	var aspect := float(viewport.size.x) / float(viewport.size.y)
-	var ortho := maxf(target_height * 1.25, width / aspect * 1.12)
-	camera.size = ortho
-	camera.position = Vector3(0, target_height * 0.55, 6.0)
-	camera.look_at(Vector3(0, target_height * 0.55, 0))
+
+	if ppu > 0.0:
+		# Échelle du monde : la caméra voit (hauteur du cadre en pixels / ppu) unités, pieds en bas.
+		var visible_height := float(viewport.size.y) / ppu
+		var center_y := visible_height * 0.5 - FEET_MARGIN
+		camera.size = visible_height
+		camera.position = Vector3(0, center_y, 6.0)
+		camera.look_at(Vector3(0, center_y, 0))
+	else:
+		# cadre la caméra sur le personnage
+		var width := size.x * scale_factor
+		var aspect := float(viewport.size.x) / float(viewport.size.y)
+		var ortho := maxf(target_height * 1.25, width / aspect * 1.12)
+		camera.size = ortho
+		camera.position = Vector3(0, target_height * 0.55, 6.0)
+		camera.look_at(Vector3(0, target_height * 0.55, 0))
 
 	if animated:
 		_setup_animation()
+	_ready_to_pose = true
+	if animated and not _active:
+		_show_still_pose()
 	await Engine.get_main_loop().process_frame
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if animated else SubViewport.UPDATE_ONCE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if (animated and _active) else SubViewport.UPDATE_ONCE
+	set_process(animated and _active)
+
+## Réveille ou endort le personnage. Endormi : pose de repos figée, plus aucun calcul par image
+## (important sur un téléphone d'entrée de gamme quand plusieurs héros sont affichés ensemble).
+func set_active(on: bool) -> void:
+	if not animated or on == _active:
+		return
+	_active = on
+	if not _ready_to_pose:
+		return  # setup_model() lira _active quand il aura fini
+	if on:
+		if source_player and source_player.has_animation("Melee_Unarmed_Idle"):
+			source_player.play("Melee_Unarmed_Idle")
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		set_process(true)
+	else:
+		set_process(false)
+		_show_still_pose()
+		await Engine.get_main_loop().process_frame
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+## Pose le squelette sur une image de l'animation de repos (au lieu de la « pose en T » du modèle brut).
+func _show_still_pose() -> void:
+	if source_player == null or source_skeleton == null or skeleton == null:
+		return
+	var idle := "Melee_Unarmed_Idle"
+	if not source_player.has_animation(idle):
+		return
+	source_player.play(idle)
+	source_player.pause()
+	source_player.seek(minf(STILL_POSE_TIME, source_player.get_animation(idle).length), true)
+	_copy_pose()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _bounds(root: Node) -> AABB:
 	var aabb := AABB()
@@ -136,9 +206,14 @@ func _setup_animation() -> void:
 	if source_player.has_animation(idle_name):
 		var anim := source_player.get_animation(idle_name)
 		anim.loop_mode = Animation.LOOP_LINEAR
-		source_player.play(idle_name)
+		if _active:
+			source_player.play(idle_name)
 
 func _process(_delta: float) -> void:
+	_copy_pose()
+
+## Recopie la pose du squelette « modèle d'animation » (caché) sur celui du personnage affiché.
+func _copy_pose() -> void:
 	if source_skeleton != null and skeleton != null:
 		for i in range(source_skeleton.get_bone_count()):
 			var name := source_skeleton.get_bone_name(i)

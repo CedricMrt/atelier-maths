@@ -16,6 +16,16 @@ const BG_PATHS := {
 	"marais": "res://assets/backgrounds/marais_brumes/marais_brumes.png",
 }
 
+# Échelle du monde : 1 unité = WORLD_PPU pixels, pour le héros, les créatures et les gardiens.
+const WORLD_PPU := 120.0
+const GROUND_Y := 665.0
+const HERO_HEIGHT := 2.5
+const HERO_MAX_WIDTH := 2.8
+const CREATURE_HEIGHT := 1.5
+const CREATURE_MAX_WIDTH := 2.3
+const BOSS_HEIGHT := 3.2
+const BOSS_MAX_WIDTH := 3.2
+
 var profile_id := ""
 var zone_id := ""
 var run
@@ -90,15 +100,22 @@ func _build_actors() -> void:
 	_hero.size = Vector2(340, 430)
 	_hero.custom_minimum_size = Vector2(340, 430)
 	var av: Dictionary = Avatars.get_avatar(String(_profile.get("avatar_id", "")))
-	_hero.setup_model(String(av["model"]), 1.65, PI / 2.0, true)
+	_hero.setup_model(String(av["model"]), HERO_HEIGHT, PI / 2.0, true, WORLD_PPU, HERO_MAX_WIDTH)
 	add_child(_hero)
-	_enemy = ActorView.new()
-	var boss: bool = (run.current() as Encounter).is_guardian()
-	_enemy.position = Vector2(910, 270) if boss else Vector2(945, 325)
-	_enemy.size = Vector2(340, 370) if boss else Vector2(300, 315)
-	_enemy.custom_minimum_size = _enemy.size
-	_enemy.setup_model(String(run.current().model), 12.0 if boss else 0.55, -PI / 2.0, false)
+	_enemy = _make_enemy(run.current() as Encounter)
 	add_child(_enemy)
+
+## Un ennemi à la bonne taille : tout le monde est cadré à la même échelle (WORLD_PPU), donc une
+## créature est vraiment plus petite que le héros, et le gardien plus grand que lui.
+## Les pieds de tous les personnages reposent sur la même ligne (y = GROUND_Y).
+func _make_enemy(e: Encounter) -> ActorView:
+	var view := ActorView.new()
+	var boss := e.is_guardian()
+	view.size = Vector2(400, 420) if boss else Vector2(300, 315)
+	view.position = Vector2(860 if boss else 945, GROUND_Y - view.size.y)
+	view.custom_minimum_size = view.size
+	view.setup_model(String(e.model), BOSS_HEIGHT if boss else CREATURE_HEIGHT, -PI / 2.0, false, WORLD_PPU, BOSS_MAX_WIDTH if boss else CREATURE_MAX_WIDTH)
+	return view
 
 func _build_hud() -> void:
 	var quit := Ui.wood_button("QUITTER", 20)
@@ -106,6 +123,22 @@ func _build_hud() -> void:
 	quit.size = Vector2(150, 54)
 	quit.pressed.connect(func() -> void: map_requested.emit())
 	_ui_root.add_child(quit)
+
+	# Le mana, en petit dans le coin : il se remplit à chaque gardien vaincu (jamais dépensé).
+	var mana_plaque := PanelContainer.new()
+	mana_plaque.position = Vector2(20, 82)
+	mana_plaque.add_theme_stylebox_override("panel", Ui.wood_panel_style(6))
+	_ui_root.add_child(mana_plaque)
+	var mana_box := VBoxContainer.new()
+	mana_box.add_theme_constant_override("separation", 0)
+	mana_plaque.add_child(mana_box)
+	var mana_caption := Ui.label("MANA", 12, Ui.GOLD)
+	mana_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mana_box.add_child(mana_caption)
+	var mana_gems := ManaGems.new(22.0)
+	mana_gems.value = Profiles.mana(profile_id)
+	mana_box.add_child(mana_gems)
+
 	var header := PanelContainer.new()
 	header.position = Vector2(285, 5)
 	header.size = Vector2(710, 66)
@@ -223,12 +256,7 @@ func _update_encounter(scroll: bool) -> void:
 	_encounter_label.text = "NUMÉRIA · RENCONTRE %d / %d" % [int(run.index)+1, int(run.encounter_count())]
 	_stars.text = "★ %d" % int(Profiles.get_profile(profile_id).get("stars", 0))
 	if scroll:
-		var new_enemy := ActorView.new()
-		var is_boss: bool = (e as Encounter).is_guardian()
-		new_enemy.position = Vector2(910, 270) if is_boss else Vector2(945, 325)
-		new_enemy.size = Vector2(340, 370) if is_boss else Vector2(300, 315)
-		new_enemy.custom_minimum_size = new_enemy.size
-		new_enemy.setup_model(String(e.model), 12.0 if is_boss else 0.55, -PI / 2.0, false)
+		var new_enemy := _make_enemy(e)
 		_enemy.queue_free()
 		_enemy = new_enemy
 		add_child(_enemy)
@@ -319,10 +347,12 @@ func _finish_zone() -> void:
 	var correct := int(run.total_correct())
 	var wrong := int(run.total_wrong())
 	var accuracy := float(correct) / maxf(1.0, float(correct + wrong))
+	var mana_before := Profiles.mana(profile_id)
+	var was_cleared := Profiles.cleared_zones(profile_id).has(zone_id)
 	Profiles.record_guardian_cleared(profile_id, zone_id, accuracy)
-	_show_popup()
+	_show_popup(mana_before, was_cleared)
 
-func _show_popup() -> void:
+func _show_popup(mana_before: int, was_cleared: bool) -> void:
 	_popup = Control.new()
 	_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_popup)
@@ -330,19 +360,31 @@ func _show_popup() -> void:
 	_feedback.visible = false
 	_feedback.get_parent().visible = false
 	var dim := ColorRect.new(); dim.color = Color(0.01,0.07,0.09,0.64); dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _popup.add_child(dim)
-	var panel := PanelContainer.new(); panel.position = Vector2(270, 205); panel.size = Vector2(740, 300)
+	var panel := PanelContainer.new(); panel.position = Vector2(270, 180); panel.size = Vector2(740, 340)
 	panel.add_theme_stylebox_override("panel", Ui.parchment_style(18)); _popup.add_child(panel)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); panel.add_child(v)
 	v.add_child(Ui.label("ZONE LIBÉRÉE !", 48, Ui.ORANGE))
 	v.add_child(Ui.label("Bravo %s ! Le gardien s’incline." % String(_profile["name"]), 22, Ui.DARK))
 	var e: Encounter = run.current() as Encounter
 	v.add_child(Ui.label("%d / %d au combat final" % [int(e.correct), int(e.total)], 18, Color(0.38,0.42,0.38)))
+	# Le mana : les cristaux d'avant la victoire, puis le nouveau se remplit sous les yeux de l'enfant.
 	var m := Profiles.mana(profile_id)
-	var mana := ""
-	for i in Zones.COUNT: mana += "◆" if i < m else "◇"
-	v.add_child(Ui.label("Mana : %s" % mana, 19, Ui.DARK))
+	var gems_row := HBoxContainer.new()
+	gems_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	gems_row.add_theme_constant_override("separation", 14)
+	v.add_child(gems_row)
+	gems_row.add_child(Ui.label("MANA", 20, Color(0.36, 0.20, 0.70)))
+	var gems := ManaGems.new(40.0)
+	gems.value = mana_before
+	gems_row.add_child(gems)
+	gems_row.add_child(Ui.label("%d / %d" % [m, Zones.COUNT], 22, Color(0.36, 0.20, 0.70)))
+	if m > mana_before:
+		get_tree().create_timer(0.6).timeout.connect(func() -> void:
+			if is_instance_valid(gems):
+				gems.fill_to(m)
+		)
 	var idx := Zones.index_of(zone_id)
-	if idx >= 0 and idx + 1 < Zones.LIST.size():
+	if not was_cleared and idx >= 0 and idx + 1 < Zones.LIST.size():
 		v.add_child(Ui.label("Nouvelle zone ouverte : " + String(Zones.LIST[idx+1]["label"]), 18, Color(0.30,0.38,0.34)))
 	var actions := HBoxContainer.new(); actions.alignment = BoxContainer.ALIGNMENT_CENTER; actions.add_theme_constant_override("separation", 16); v.add_child(actions)
 	var replay := Ui.wood_button("Rejouer", 22); replay.custom_minimum_size = Vector2(170, 52); replay.pressed.connect(func() -> void: replay_requested.emit(zone_id)); actions.add_child(replay)

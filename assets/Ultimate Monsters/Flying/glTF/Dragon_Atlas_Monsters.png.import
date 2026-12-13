@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck8t5liayjjcx"
-path.s3tc="res://.godot/imported/Dragon_Atlas_Monsters.png-691a297e710196398be95af5a09a60fd.s3tc.ctex"
-path.etc2="res://.godot/imported/Dragon_Atlas_Monsters.png-691a297e710196398be95af5a09a60fd.etc2.ctex"
+path="res://.godot/imported/Dragon_Atlas_Monsters.png-691a297e710196398be95af5a09a60fd.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "19edfe03ec2ac473b0a20d5684c8b79c"
@@ -16,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/Ultimate Monsters/Flying/glTF/Dragon_Atlas_Monsters.png"
-dest_files=["res://.godot/imported/Dragon_Atlas_Monsters.png-691a297e710196398be95af5a09a60fd.s3tc.ctex", "res://.godot/imported/Dragon_Atlas_Monsters.png-691a297e710196398be95af5a09a60fd.etc2.ctex"]
+dest_files=["res://.godot/imported/Dragon_Atlas_Monsters.png-691a297e710196398be95af5a09a60fd.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -28,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

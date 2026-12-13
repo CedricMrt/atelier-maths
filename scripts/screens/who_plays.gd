@@ -14,6 +14,7 @@ var _modal: Control
 var _name: LineEdit
 var _selected_avatar: String = String(Avatars.LIST[0]["id"])
 var _create_button: Button
+var _choice_views := {}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -69,7 +70,8 @@ func _profile_tile(profile: Dictionary) -> Button:
 	av.custom_minimum_size = Vector2(150, 150)
 	av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var avatar: Dictionary = Avatars.get_avatar(String(profile.get("avatar_id", "")))
-	av.setup_model(String(avatar["model"]), 1.9, 0.0, true)
+	# Figé en pose de repos : une tuile par profil, on n'anime pas tous les héros en même temps.
+	av.setup_model(String(avatar["model"]), 1.9, 0.0, true, 0.0, 0.0, false)
 	box.add_child(av)
 	box.add_child(Ui.label(String(profile["name"]), 30, Ui.CREAM))
 	if _managing:
@@ -134,6 +136,7 @@ func _close_modal() -> void:
 func _open_create() -> void:
 	if _modal:
 		return
+	_choice_views.clear()
 	var panel := _make_modal()
 	panel.position = Vector2(190, 55)
 	panel.size = Vector2(900, 610)
@@ -173,9 +176,14 @@ func _open_create() -> void:
 		av.size = Vector2(122, 122)
 		av.custom_minimum_size = Vector2(122, 122)
 		av.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		av.setup_model(String(avatar["model"]), 1.7, 0.0, true)
+		# Seul le héros choisi bouge ; les neuf autres restent figés en pose de repos.
+		av.setup_model(String(avatar["model"]), 1.7, 0.0, true, 0.0, 0.0, String(avatar["id"]) == _selected_avatar)
+		_choice_views[String(avatar["id"])] = av
 		choice.add_child(av)
-		choice.pressed.connect(func() -> void: _selected_avatar = String(avatar["id"]))
+		choice.pressed.connect(func() -> void:
+			_selected_avatar = String(avatar["id"])
+			_wake_selected_hero()
+		)
 		grid.add_child(choice)
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -192,6 +200,13 @@ func _open_create() -> void:
 		_create_button.disabled = text.strip_edges().is_empty()
 	)
 	_name.grab_focus()
+
+## Anime le héros choisi, fige les autres.
+func _wake_selected_hero() -> void:
+	for id in _choice_views:
+		var view = _choice_views[id]
+		if is_instance_valid(view):
+			view.set_active(String(id) == _selected_avatar)
 
 func _create_profile() -> void:
 	var p: Dictionary = Profiles.create_profile(_name.text, _selected_avatar)
