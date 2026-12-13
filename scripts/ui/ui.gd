@@ -12,6 +12,7 @@ const DARK_TEXT := Color(0.07, 0.14, 0.25)
 const NEUTRAL_BUTTON := Color(0.16, 0.33, 0.50)   # « Annuler », « Retour »…
 const TILE := Color(0.04, 0.30, 0.50)             # cartes des joueurs
 const SOFT_TEXT := Color(0.86, 0.96, 1.0)         # texte secondaire sur le fond
+const TURQUOISE := Color(0.10, 0.70, 0.72)        # accents : indice, mana
 
 const FONT_BOLD := "res://assets/fonts/static/Fredoka-Bold.ttf"
 
