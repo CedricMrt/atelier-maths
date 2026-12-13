@@ -20,7 +20,8 @@ var animated := false
 var _current_path := ""
 var _current_facing := 0.0
 var _current_height := 2.0
-var _idle_tween: Tween
+var _run_tween: Tween
+var _pivot_base_y := 0.0
 
 func setup_model(path: String, target_height := 2.0, facing := 0.0, use_animation := false) -> void:
 	_current_path = path
@@ -81,6 +82,7 @@ func setup_model(path: String, target_height := 2.0, facing := 0.0, use_animatio
 	var center := bounds.get_center()
 	pivot.position = Vector3(-center.x * scale_factor, -bounds.position.y * scale_factor, -center.z * scale_factor)
 	pivot.rotation.y = facing
+	_pivot_base_y = pivot.position.y
 	# cadre la caméra sur le personnage
 	var width := size.x * scale_factor
 	var aspect := float(viewport.size.x) / float(viewport.size.y)
@@ -166,3 +168,18 @@ func _back_to_idle(_name: String) -> void:
 func play_victory() -> void:
 	if source_player and source_player.has_animation("Melee_Unarmed_Attack_Punch_A"):
 		source_player.play("Melee_Unarmed_Attack_Punch_A")
+
+func play_run() -> void:
+	stop_run()
+	if pivot == null:
+		return
+	_run_tween = create_tween().set_loops()
+	_run_tween.tween_property(pivot, "position:y", _pivot_base_y + 0.08, 0.15).set_trans(Tween.TRANS_SINE)
+	_run_tween.tween_property(pivot, "position:y", _pivot_base_y, 0.15).set_trans(Tween.TRANS_SINE)
+
+func stop_run() -> void:
+	if _run_tween != null:
+		_run_tween.kill()
+		_run_tween = null
+	if pivot != null:
+		pivot.position.y = _pivot_base_y

@@ -48,14 +48,6 @@ func _show_battle(zone_id: String) -> void:
 	var s: Control = load("res://scripts/screens/battle.gd").new()
 	s.map_requested.connect(_show_map.bind(_profile_id))
 	s.replay_requested.connect(_show_battle)
-	s.change_hero_requested.connect(_show_hero_choice)
 	_show(s)
 	s.setup(_profile_id, zone_id)
 
-func _show_hero_choice() -> void:
-	var s: Control = load("res://scripts/screens/map.gd").new()
-	s.zone_started.connect(_show_battle)
-	s.change_player.connect(_show_who_plays)
-	_show(s)
-	s.setup(_profile_id)
-	s.call_deferred("open_heroes")
