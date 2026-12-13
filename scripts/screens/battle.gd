@@ -93,26 +93,33 @@ func _build_actors() -> void:
 	_hero.setup_model(String(av["model"]), 1.65, PI / 2.0, true)
 	add_child(_hero)
 	_enemy = ActorView.new()
-	_enemy.position = Vector2(910, 270)
-	_enemy.size = Vector2(340, 370)
-	_enemy.custom_minimum_size = Vector2(340, 370)
-	_enemy.setup_model(String(run.current().model), 12.0 if run.current().is_guardian() else 0.85, -PI / 2.0, false)
+	var boss: bool = (run.current() as Encounter).is_guardian()
+	_enemy.position = Vector2(910, 270) if boss else Vector2(945, 325)
+	_enemy.size = Vector2(340, 370) if boss else Vector2(300, 315)
+	_enemy.custom_minimum_size = _enemy.size
+	_enemy.setup_model(String(run.current().model), 12.0 if boss else 0.55, -PI / 2.0, false)
 	add_child(_enemy)
 
 func _build_hud() -> void:
-	var quit := Ui.button("QUITTER", 20, Color(0.03, 0.20, 0.25))
+	var quit := Ui.wood_button("QUITTER", 20)
 	quit.position = Vector2(20, 18)
 	quit.size = Vector2(150, 54)
 	quit.pressed.connect(func() -> void: map_requested.emit())
 	_ui_root.add_child(quit)
-	var zone_title := Ui.label(String(_zone["label"]).to_upper(), 30, Ui.DARK)
-	zone_title.position = Vector2(300, 12)
-	zone_title.size = Vector2(680, 40)
-	_ui_root.add_child(zone_title)
-	_encounter_label = Ui.label("", 16, Color(0.08, 0.28, 0.30))
-	_encounter_label.position = Vector2(300, 50)
-	_encounter_label.size = Vector2(680, 25)
-	_ui_root.add_child(_encounter_label)
+	var header := PanelContainer.new()
+	header.position = Vector2(285, 5)
+	header.size = Vector2(710, 66)
+	header.add_theme_stylebox_override("panel", Ui.wood_panel_style(4))
+	_ui_root.add_child(header)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 0)
+	header.add_child(hv)
+	var zone_title := Ui.label(String(_zone["label"]).to_upper(), 25, Ui.CREAM)
+	zone_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hv.add_child(zone_title)
+	_encounter_label = Ui.label("", 13, Ui.GOLD)
+	_encounter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hv.add_child(_encounter_label)
 	_stars = Ui.label("★ %d" % int(_profile.get("stars", 0)), 30, Ui.GOLD)
 	_stars.position = Vector2(1080, 18)
 	_stars.size = Vector2(180, 45)
@@ -122,7 +129,7 @@ func _build_hud() -> void:
 	var ep := PanelContainer.new()
 	ep.position = Vector2(905, 90)
 	ep.size = Vector2(345, 96)
-	ep.add_theme_stylebox_override("panel", Ui.flat(Color(0.03, 0.19, 0.23, 0.94), 18, 0, Color.WHITE, true))
+	ep.add_theme_stylebox_override("panel", Ui.wood_panel_style(7))
 	_ui_root.add_child(ep)
 	var ev := VBoxContainer.new()
 	ev.add_theme_constant_override("separation", 1)
@@ -132,6 +139,8 @@ func _build_hud() -> void:
 	_enemy_role = Ui.label("", 13, Ui.TEAL)
 	ev.add_child(_enemy_role)
 	_pips = HBoxContainer.new()
+	_pips.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pips.add_theme_constant_override("separation", 5)
 	ev.add_child(_pips)
 
@@ -140,7 +149,7 @@ func _build_hud() -> void:
 	var sp := PanelContainer.new()
 	sp.position = Vector2(925, 198)
 	sp.size = Vector2(300, 60)
-	sp.add_theme_stylebox_override("panel", Ui.flat(Ui.CREAM, 16, 0, Color.WHITE, true))
+	sp.add_theme_stylebox_override("panel", Ui.parchment_style(8))
 	sp.add_child(_speech)
 	_ui_root.add_child(sp)
 
@@ -148,9 +157,10 @@ func _build_question_card() -> void:
 	var card := PanelContainer.new()
 	card.position = Vector2(320, 88)
 	card.size = Vector2(570, 455)
-	card.add_theme_stylebox_override("panel", Ui.flat(Ui.CREAM, 22, 0, Color.WHITE, true))
+	card.add_theme_stylebox_override("panel", Ui.parchment_style(20))
 	_ui_root.add_child(card)
 	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 6)
 	card.add_child(v)
 	_challenge = Ui.label("", 16, Color(0.05,0.28,0.30))
@@ -170,7 +180,7 @@ func _build_question_card() -> void:
 	_answer_grid.add_theme_constant_override("v_separation", 8)
 	v.add_child(_answer_grid)
 	for i in 4:
-		var b := Ui.button("", 30, Ui.ORANGE)
+		var b := Ui.wood_button("", 30)
 		b.custom_minimum_size = Vector2(230, 68)
 		b.pressed.connect(_on_answer.bind(i))
 		_answer_buttons.append(b)
@@ -179,7 +189,7 @@ func _build_question_card() -> void:
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom.add_theme_constant_override("separation", 12)
 	v.add_child(bottom)
-	var hint := Ui.button("INDICE", 18, Ui.TEAL)
+	var hint := Ui.wood_button("INDICE", 18)
 	hint.custom_minimum_size = Vector2(140, 44)
 	hint.pressed.connect(_on_hint)
 	bottom.add_child(hint)
@@ -194,7 +204,7 @@ func _build_question_card() -> void:
 	var fp := PanelContainer.new()
 	fp.position = Vector2(430, 635)
 	fp.size = Vector2(620, 62)
-	fp.add_theme_stylebox_override("panel", Ui.flat(Color(1,0.97,0.88,0.96), 18, 0, Color.WHITE, true))
+	fp.add_theme_stylebox_override("panel", Ui.parchment_style(8))
 	fp.add_child(_feedback)
 	_ui_root.add_child(fp)
 
@@ -214,10 +224,11 @@ func _update_encounter(scroll: bool) -> void:
 	_stars.text = "★ %d" % int(Profiles.get_profile(profile_id).get("stars", 0))
 	if scroll:
 		var new_enemy := ActorView.new()
-		new_enemy.position = Vector2(910, 270)
-		new_enemy.size = Vector2(340, 370)
-		new_enemy.custom_minimum_size = Vector2(340, 370)
-		new_enemy.setup_model(String(e.model), 12.0 if e.is_guardian() else 0.85, -PI / 2.0, false)
+		var is_boss: bool = (e as Encounter).is_guardian()
+		new_enemy.position = Vector2(910, 270) if is_boss else Vector2(945, 325)
+		new_enemy.size = Vector2(340, 370) if is_boss else Vector2(300, 315)
+		new_enemy.custom_minimum_size = new_enemy.size
+		new_enemy.setup_model(String(e.model), 12.0 if is_boss else 0.55, -PI / 2.0, false)
 		_enemy.queue_free()
 		_enemy = new_enemy
 		add_child(_enemy)
@@ -320,7 +331,7 @@ func _show_popup() -> void:
 	_feedback.get_parent().visible = false
 	var dim := ColorRect.new(); dim.color = Color(0.01,0.07,0.09,0.64); dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _popup.add_child(dim)
 	var panel := PanelContainer.new(); panel.position = Vector2(270, 205); panel.size = Vector2(740, 300)
-	panel.add_theme_stylebox_override("panel", Ui.flat(Ui.CREAM, 28, 6, Ui.GOLD, true)); _popup.add_child(panel)
+	panel.add_theme_stylebox_override("panel", Ui.parchment_style(18)); _popup.add_child(panel)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); panel.add_child(v)
 	v.add_child(Ui.label("ZONE LIBÉRÉE !", 48, Ui.ORANGE))
 	v.add_child(Ui.label("Bravo %s ! Le gardien s’incline." % String(_profile["name"]), 22, Ui.DARK))
@@ -334,8 +345,8 @@ func _show_popup() -> void:
 	if idx >= 0 and idx + 1 < Zones.LIST.size():
 		v.add_child(Ui.label("Nouvelle zone ouverte : " + String(Zones.LIST[idx+1]["label"]), 18, Color(0.30,0.38,0.34)))
 	var actions := HBoxContainer.new(); actions.alignment = BoxContainer.ALIGNMENT_CENTER; actions.add_theme_constant_override("separation", 16); v.add_child(actions)
-	var replay := Ui.button("Rejouer", 22, Ui.ORANGE); replay.custom_minimum_size = Vector2(170, 52); replay.pressed.connect(func() -> void: replay_requested.emit(zone_id)); actions.add_child(replay)
-	var map := Ui.button("Carte des zones", 22, Ui.TEAL); map.custom_minimum_size = Vector2(240, 52); map.pressed.connect(func() -> void: map_requested.emit()); actions.add_child(map)
+	var replay := Ui.wood_button("Rejouer", 22); replay.custom_minimum_size = Vector2(170, 52); replay.pressed.connect(func() -> void: replay_requested.emit(zone_id)); actions.add_child(replay)
+	var map := Ui.wood_button("Carte des zones", 22); map.custom_minimum_size = Vector2(240, 52); map.pressed.connect(func() -> void: map_requested.emit()); actions.add_child(map)
 
 func on_back() -> void:
 	map_requested.emit()
