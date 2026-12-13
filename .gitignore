@@ -22,3 +22,4 @@ Godot_v*_macos*
 # Configuration locale
 .env
 .env.*
+game_assets
