@@ -1,0 +1,24 @@
+# Godot
+.godot/
+.import/
+export_presets.cfg
+android/build/
+*.translation
+
+# Binaire de l'éditeur (trop gros pour GitHub : à télécharger sur godotengine.org)
+Godot_v*.exe
+Godot_v*_linux*
+Godot_v*_win*
+Godot_v*_macos*
+
+# Clés de signature Android : ne jamais les versionner
+*.keystore
+*.jks
+
+# Fichiers de construction
+*.apk
+*.aab
+
+# Configuration locale
+.env
+.env.*
