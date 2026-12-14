@@ -15,9 +15,9 @@ config/description="Numéria — l’aventure du calcul pour les 6-11 ans, sans 
 run/main_scene="res://scenes/main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/images/logo_appli.png"
 boot_splash/bg_color=Color(0.047, 0.188, 0.212, 1)
 boot_splash/image="res://assets/images/boot_splash.png"
+config/icon="res://assets/images/logo_appli.png"
 
 [autoload]
 
