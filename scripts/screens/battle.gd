@@ -129,7 +129,7 @@ func _build_hud() -> void:
 	# Le mana, en petit dans le coin : il se remplit à chaque gardien vaincu (jamais dépensé).
 	var mana_plaque := PanelContainer.new()
 	mana_plaque.position = Vector2(20, 82)
-	mana_plaque.add_theme_stylebox_override("panel", Ui.wood_panel_style(6))
+	mana_plaque.add_theme_stylebox_override("panel", Ui.wood_panel_style())
 	_ui_root.add_child(mana_plaque)
 	var mana_box := VBoxContainer.new()
 	mana_box.add_theme_constant_override("separation", 0)
@@ -142,17 +142,17 @@ func _build_hud() -> void:
 	mana_box.add_child(mana_gems)
 
 	var header := PanelContainer.new()
-	header.position = Vector2(285, 5)
-	header.size = Vector2(710, 66)
-	header.add_theme_stylebox_override("panel", Ui.wood_panel_style(4))
+	header.position = Vector2(285, -6)
+	header.size = Vector2(710, 96)
+	header.add_theme_stylebox_override("panel", Ui.bar_style())
 	_ui_root.add_child(header)
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 0)
 	header.add_child(hv)
-	var zone_title := Ui.label(String(_zone["label"]).to_upper(), 25, Ui.CREAM)
+	var zone_title := Ui.label(String(_zone["label"]).to_upper(), 25, Ui.DARK)
 	zone_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hv.add_child(zone_title)
-	_encounter_label = Ui.label("", 13, Ui.GOLD)
+	_encounter_label = Ui.label("", 13, Ui.BROWN_TEXT)
 	_encounter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hv.add_child(_encounter_label)
 	_stars = Ui.label("★ %d" % int(_profile.get("stars", 0)), 30, Ui.GOLD)
@@ -162,9 +162,9 @@ func _build_hud() -> void:
 	_ui_root.add_child(_stars)
 
 	var ep := PanelContainer.new()
-	ep.position = Vector2(905, 90)
-	ep.size = Vector2(345, 96)
-	ep.add_theme_stylebox_override("panel", Ui.wood_panel_style(7))
+	ep.position = Vector2(905, 62)
+	ep.size = Vector2(345, 174)
+	ep.add_theme_stylebox_override("panel", Ui.boss_panel_style())
 	_ui_root.add_child(ep)
 	var ev := VBoxContainer.new()
 	ev.add_theme_constant_override("separation", 1)
@@ -182,17 +182,17 @@ func _build_hud() -> void:
 	_speech = Ui.label("", 16, Ui.DARK)
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var sp := PanelContainer.new()
-	sp.position = Vector2(925, 198)
-	sp.size = Vector2(300, 60)
-	sp.add_theme_stylebox_override("panel", Ui.parchment_style(8))
+	sp.position = Vector2(915, 240)
+	sp.size = Vector2(325, 76)
+	sp.add_theme_stylebox_override("panel", Ui.bar_style())
 	sp.add_child(_speech)
 	_ui_root.add_child(sp)
 
 func _build_question_card() -> void:
 	var card := PanelContainer.new()
-	card.position = Vector2(320, 88)
+	card.position = Vector2(320, 104)
 	card.size = Vector2(570, 455)
-	card.add_theme_stylebox_override("panel", Ui.parchment_style(20))
+	card.add_theme_stylebox_override("panel", Ui.parchment_style())
 	_ui_root.add_child(card)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -215,8 +215,8 @@ func _build_question_card() -> void:
 	_answer_grid.add_theme_constant_override("v_separation", 8)
 	v.add_child(_answer_grid)
 	for i in 4:
-		var b := Ui.wood_button("", 30)
-		b.custom_minimum_size = Vector2(230, 68)
+		var b := Ui.answer_button(38)
+		b.custom_minimum_size = Vector2(225, 80)
 		b.pressed.connect(_on_answer.bind(i))
 		_answer_buttons.append(b)
 		_answer_grid.add_child(b)
@@ -225,7 +225,7 @@ func _build_question_card() -> void:
 	bottom.add_theme_constant_override("separation", 12)
 	v.add_child(bottom)
 	var hint := Ui.wood_button("INDICE", 18)
-	hint.custom_minimum_size = Vector2(140, 44)
+	hint.custom_minimum_size = Vector2(160, 54)
 	hint.pressed.connect(_on_hint)
 	bottom.add_child(hint)
 	_hint_label = Ui.label("", 14, Color(0.32,0.38,0.34))
@@ -237,9 +237,9 @@ func _build_question_card() -> void:
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var fp := PanelContainer.new()
-	fp.position = Vector2(430, 635)
-	fp.size = Vector2(620, 62)
-	fp.add_theme_stylebox_override("panel", Ui.parchment_style(8))
+	fp.position = Vector2(430, 632)
+	fp.size = Vector2(620, 70)
+	fp.add_theme_stylebox_override("panel", Ui.bar_style())
 	fp.add_child(_feedback)
 	_ui_root.add_child(fp)
 
@@ -363,7 +363,7 @@ func _show_popup(mana_before: int, was_cleared: bool) -> void:
 	_feedback.get_parent().visible = false
 	var dim := ColorRect.new(); dim.color = Color(0.01,0.07,0.09,0.64); dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _popup.add_child(dim)
 	var panel := PanelContainer.new(); panel.position = Vector2(270, 180); panel.size = Vector2(740, 340)
-	panel.add_theme_stylebox_override("panel", Ui.parchment_style(18)); _popup.add_child(panel)
+	panel.add_theme_stylebox_override("panel", Ui.parchment_style()); _popup.add_child(panel)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); panel.add_child(v)
 	v.add_child(Ui.label("ZONE LIBÉRÉE !", 48, Ui.ORANGE))
 	v.add_child(Ui.label("Bravo %s ! Le gardien s’incline." % String(_profile["name"]), 22, Ui.DARK))

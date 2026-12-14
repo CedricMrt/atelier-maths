@@ -140,65 +140,113 @@ static func ignore_mouse(node: Node) -> void:
 		ignore_mouse(child)
 
 
-# ---------- Style « parchemin et bois » du combat ----------
+# ---------- Style « parchemin et bois » du combat (PNG de assets/interface_calcul) ----------
 
-const PANEL_PARCHMENT := "res://assets/images/ui/panel_parchment.png"
-const PANEL_WOOD := "res://assets/images/ui/panel_wood.png"
-const BUTTON_WOOD := "res://assets/images/ui/button_wood.png"
-const BUTTON_WOOD_HOVER := "res://assets/images/ui/button_wood_hover.png"
-const BUTTON_WOOD_PRESSED := "res://assets/images/ui/button_wood_pressed.png"
-const BUTTON_WOOD_DISABLED := "res://assets/images/ui/button_wood_disabled.png"
+const IC := "res://assets/interface_calcul/numeria_"
+const TEX_CARD := IC + "cadre_calcul_vierge.png"          # grand parchemin (question, popup)
+const TEX_BAR := IC + "barre_message_vierge.png"          # bandeau parchemin (titre, messages)
+const TEX_BOSS := IC + "panneau_boss_vierge.png"          # panneau en bois avec couronne
+const TEX_ACTION := IC + "bouton_action_normal.png"       # bouton orange avec feuilles
+const TEX_ACTION_OFF := IC + "bouton_action_desactive.png"
+const TEX_PLANK := IC + "bouton_action_vierge.png"        # planche orange unie
+const TEX_ANSWER := IC + "bouton_reponse_normal.png"
+const TEX_ANSWER_HOVER := IC + "bouton_reponse_survole.png"
+const TEX_ANSWER_PRESSED := IC + "bouton_reponse_presse.png"
+
+const WOOD_OUTLINE := Color(0.33, 0.14, 0.03)
+const BROWN_TEXT := Color(0.45, 0.24, 0.05)
 
 static var _ui_textures := {}
 
-static func _ui_texture(texture_path: String) -> Texture2D:
-	if _ui_textures.has(texture_path):
-		return _ui_textures[texture_path]
+## Charge un PNG, le réduit à l'échelle voulue (pour que les bordures gardent une taille
+## raisonnable à l'écran et que la mémoire reste légère sur téléphone) et le garde en cache.
+static func _ui_texture(texture_path: String, scale: float = 1.0) -> Texture2D:
+	var key := "%s@%.3f" % [texture_path, scale]
+	if _ui_textures.has(key):
+		return _ui_textures[key]
 	var img := Image.load_from_file(ProjectSettings.globalize_path(texture_path))
 	if img == null:
 		return load(texture_path)
+	if scale != 1.0:
+		img.resize(maxi(1, roundi(img.get_width() * scale)), maxi(1, roundi(img.get_height() * scale)), Image.INTERPOLATE_LANCZOS)
 	var tex := ImageTexture.create_from_image(img)
-	_ui_textures[texture_path] = tex
+	_ui_textures[key] = tex
 	return tex
 
-static func _nine(texture_path: String, margin: int, content: int) -> StyleBoxTexture:
+## Cadre étirable : `margins` = (gauche, haut, droite, bas) en pixels APRÈS réduction,
+## `content` = marges intérieures (gauche, haut, droite, bas) pour le texte.
+static func _nine(texture_path: String, scale: float, margins: Vector4, content: Vector4, tint: Color = Color.WHITE) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
-	s.texture = _ui_texture(texture_path)
-	s.texture_margin_left = margin
-	s.texture_margin_top = margin
-	s.texture_margin_right = margin
-	s.texture_margin_bottom = margin
-	s.content_margin_left = content
-	s.content_margin_top = content
-	s.content_margin_right = content
-	s.content_margin_bottom = content
+	s.texture = _ui_texture(texture_path, scale)
+	s.texture_margin_left = margins.x
+	s.texture_margin_top = margins.y
+	s.texture_margin_right = margins.z
+	s.texture_margin_bottom = margins.w
+	s.content_margin_left = content.x
+	s.content_margin_top = content.y
+	s.content_margin_right = content.z
+	s.content_margin_bottom = content.w
+	s.modulate_color = tint
 	return s
 
-static func parchment_style(content: int = 22) -> StyleBoxTexture:
-	return _nine(PANEL_PARCHMENT, 54, content)
+## Grand parchemin (carte du calcul, fenêtre de victoire).
+static func parchment_style(pad: int = 0) -> StyleBoxTexture:
+	return _nine(TEX_CARD, 0.65, Vector4(60, 62, 60, 52), Vector4(48 + pad, 66 + pad, 48 + pad, 46 + pad))
 
-static func wood_panel_style(content: int = 14) -> StyleBoxTexture:
-	return _nine(PANEL_WOOD, 46, content)
+## Bandeau parchemin (titre de la zone, bulle du gardien, message).
+static func bar_style(pad: int = 0) -> StyleBoxTexture:
+	return _nine(TEX_BAR, 0.5, Vector4(44, 34, 44, 34), Vector4(40 + pad, 16 + pad, 40 + pad, 14 + pad))
 
-static func wood_button_style(state: String = "normal") -> StyleBoxTexture:
-	var path := BUTTON_WOOD
+## Panneau en bois à couronne (nom du gardien ou de la créature). À afficher à sa taille naturelle (345 × 174).
+static func boss_panel_style() -> StyleBoxTexture:
+	return _nine(TEX_BOSS, 0.55, Vector4(44, 41, 44, 33), Vector4(48, 54, 48, 38))
+
+## Petite planche orange (plaque du mana).
+static func wood_panel_style(pad: int = 0) -> StyleBoxTexture:
+	return _nine(TEX_PLANK, 0.5, Vector4(24, 20, 24, 20), Vector4(28 + pad, 10 + pad, 28 + pad, 12 + pad))
+
+static func action_style(state: String = "normal") -> StyleBoxTexture:
+	var path := TEX_ACTION
+	var tint := Color.WHITE
 	match state:
-		"hover": path = BUTTON_WOOD_HOVER
-		"pressed": path = BUTTON_WOOD_PRESSED
-		"disabled": path = BUTTON_WOOD_DISABLED
-	var s := _nine(path, 30, 12)
-	return s
+		"hover": tint = Color(1.12, 1.08, 1.0)
+		"pressed": tint = Color(0.78, 0.7, 0.66)
+		"disabled": path = TEX_ACTION_OFF
+	return _nine(path, 0.42, Vector4(26, 24, 26, 24), Vector4(26, 8, 26, 12), tint)
 
-static func wood_button(text: String, font_size: int = 28) -> Button:
-	var b := Button.new()
-	b.text = text
+static func answer_style(state: String = "normal") -> StyleBoxTexture:
+	var path := TEX_ANSWER
+	match state:
+		"hover": path = TEX_ANSWER_HOVER
+		"pressed": path = TEX_ANSWER_PRESSED
+	return _nine(path, 0.5, Vector4(28, 24, 28, 24), Vector4(20, 6, 20, 10))
+
+static func _wood_text(b: Button, font_size: int) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", bold_font())
 	b.add_theme_font_size_override("font_size", font_size)
 	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(c, CREAM)
-	b.add_theme_color_override("font_disabled_color", Color(0.72, 0.62, 0.50))
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, wood_button_style(state))
+	b.add_theme_color_override("font_disabled_color", Color(0.85, 0.85, 0.82))
+	b.add_theme_color_override("font_outline_color", WOOD_OUTLINE)
+	b.add_theme_constant_override("outline_size", maxi(3, font_size / 6))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+## Bouton d'action (QUITTER, INDICE, Rejouer…).
+static func wood_button(text: String, font_size: int = 28) -> Button:
+	var b := Button.new()
+	b.text = text
+	_wood_text(b, font_size)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, action_style(state))
+	return b
+
+## Bouton de réponse (les quatre choix du calcul).
+static func answer_button(font_size: int = 36) -> Button:
+	var b := Button.new()
+	_wood_text(b, font_size)
+	b.add_theme_stylebox_override("normal", answer_style("normal"))
+	b.add_theme_stylebox_override("hover", answer_style("hover"))
+	b.add_theme_stylebox_override("pressed", answer_style("pressed"))
+	b.add_theme_stylebox_override("disabled", answer_style("normal"))
 	return b
