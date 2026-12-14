@@ -1,4 +1,3 @@
-class_name ManaGems
 extends Control
 ## Le mana : 5 cristaux violets, un par gardien vaincu. Il ne se dépense jamais ; à 5/5 il reste plein.
 ##

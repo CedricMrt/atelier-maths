@@ -1,4 +1,6 @@
 extends Control
+
+const GemsScript = preload("res://scripts/ui/mana_gems.gd")
 ## Carte du royaume : cinq tuiles illustrées par les fonds de zone.
 
 signal zone_started(zone_id: String)
@@ -22,7 +24,7 @@ var _cards: HBoxContainer
 var _title: Label
 var _mana: Label
 var _stars: Label
-var _gems: ManaGems
+var _gems
 var _mana_count: Label
 
 func setup(id: String) -> void:
@@ -57,7 +59,7 @@ func _build() -> void:
 	mana_row.add_theme_constant_override("separation", 12)
 	left.add_child(mana_row)
 	mana_row.add_child(Ui.label("Mana", 22, Color(0.80, 0.70, 1.0)))
-	_gems = ManaGems.new(34.0)
+	_gems = GemsScript.new(34.0)
 	mana_row.add_child(_gems)
 	_mana_count = Ui.label("", 22, Color(0.80, 0.70, 1.0))
 	mana_row.add_child(_mana_count)

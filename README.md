@@ -30,3 +30,9 @@ Jeu de calcul mental pour les 6–11 ans, en français, sur Android et bureau.
 
 Le parcours de lancement, la création de profil, la carte et le combat Village sont jouables.
 La boutique, les publicités, les dons et l’export APK restent à brancher.
+
+## Lancer le projet
+
+Le jeu ne se lance pas tout seul : ouvre le projet dans l'éditeur (liste des projets de Godot,
+double-clic sur `project.godot`, ou `ouvrir_editeur.bat` / `ouvrir_editeur.sh`), laisse l'import
+se terminer, puis appuie sur **F5** pour jouer.

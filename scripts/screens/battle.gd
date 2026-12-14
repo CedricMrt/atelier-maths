@@ -1,4 +1,6 @@
 extends Control
+
+const GemsScript = preload("res://scripts/ui/mana_gems.gd")
 ## Combat d'une zone : dix créatures puis le gardien, avec une courte course avant chaque rencontre.
 
 signal map_requested
@@ -135,7 +137,7 @@ func _build_hud() -> void:
 	var mana_caption := Ui.label("MANA", 12, Ui.GOLD)
 	mana_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mana_box.add_child(mana_caption)
-	var mana_gems := ManaGems.new(22.0)
+	var mana_gems = GemsScript.new(22.0)
 	mana_gems.value = Profiles.mana(profile_id)
 	mana_box.add_child(mana_gems)
 
@@ -374,7 +376,7 @@ func _show_popup(mana_before: int, was_cleared: bool) -> void:
 	gems_row.add_theme_constant_override("separation", 14)
 	v.add_child(gems_row)
 	gems_row.add_child(Ui.label("MANA", 20, Color(0.36, 0.20, 0.70)))
-	var gems := ManaGems.new(40.0)
+	var gems = GemsScript.new(40.0)
 	gems.value = mana_before
 	gems_row.add_child(gems)
 	gems_row.add_child(Ui.label("%d / %d" % [m, Zones.COUNT], 22, Color(0.36, 0.20, 0.70)))

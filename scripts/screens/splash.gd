@@ -1,4 +1,6 @@
 extends Control
+
+const GemsScript = preload("res://scripts/ui/mana_gems.gd")
 ## Démarrage de Numéria, avant « Qui joue ? ».
 ##   1. L'icône apparaît en grand, au centre, avec une onde de choc turquoise.
 ##   2. Elle glisse à gauche. À droite, le titre se forme : des chiffres défilent comme un compteur,
@@ -81,7 +83,7 @@ var _labels: Array = []
 var _locked: Array = []
 var _last_tick: Array = []
 var _subtitle: Label
-var _gems: ManaGems
+var _gems
 var _gems_row: Control
 var _status: Label
 var _tap_label: Label
@@ -201,7 +203,7 @@ func _build_ui() -> void:
 	gems_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gems_center.custom_minimum_size = Vector2(0.0, 64.0)
 	column.add_child(gems_center)
-	_gems = ManaGems.new(40.0)
+	_gems = GemsScript.new(40.0)
 	_gems.value = 0
 	gems_center.add_child(_gems)
 	_gems_row = gems_center
@@ -365,7 +367,7 @@ func _process(delta: float) -> void:
 	var target := minf(_loaded_ratio, by_time)
 	_shown_progress = move_toward(_shown_progress, target, delta * 1.0)
 
-	var lit := int(floor(_shown_progress * ManaGems.COUNT + 0.001))
+	var lit := int(floor(_shown_progress * GemsScript.COUNT + 0.001))
 
 	if lit > _gems.value:
 		_gems.fill_to(lit)
