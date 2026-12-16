@@ -107,8 +107,17 @@ func _zone_card(index: int, zone: Dictionary, cleared: Array) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(226, 380)
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.clip_contents = true
-	card.add_theme_stylebox_override("panel", Ui.flat(Color(0,0,0,0), 20, 3 if done else 0, Ui.GOLD if done else Color(0,0,0,0), true))
+	# Fond arrondi : le décor et le voile sont découpés par un shader (clip_contents ne sait
+	# découper qu'en rectangle), puis le liseré doré est dessiné PAR-DESSUS, coins compris.
+	card.add_theme_stylebox_override("panel", Ui.flat(Color(0, 0, 0, 0), CARD_RADIUS, 0, Color(0, 0, 0, 0), true))
+
+	# Le panneau « masque » (coins arrondis) découpe ses enfants : décor + voile.
+	var mask := Panel.new()
+	mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mask.add_theme_stylebox_override("panel", Ui.flat(Color.WHITE, CARD_RADIUS, 0, Color.WHITE, false))
+	mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	card.add_child(mask)
 
 	var tex := TextureRect.new()
 	tex.texture = load(String(BG_PATHS.get(String(zone["id"]), BG_PATHS["village"])))
@@ -116,12 +125,12 @@ func _zone_card(index: int, zone: Dictionary, cleared: Array) -> PanelContainer:
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(tex)
+	mask.add_child(tex)
 	var veil := ColorRect.new()
 	veil.color = Color(0.01, 0.10, 0.12, 0.52 if unlocked else 0.76)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(veil)
+	mask.add_child(veil)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
@@ -145,7 +154,13 @@ func _zone_card(index: int, zone: Dictionary, cleared: Array) -> PanelContainer:
 	if unlocked:
 		b.pressed.connect(func() -> void: zone_started.emit(String(zone["id"])))
 	v.add_child(b)
+
+	if done:
+		var ring := Panel.new()
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.add_theme_stylebox_override("panel", Ui.flat(Color(0, 0, 0, 0), CARD_RADIUS, 3, Ui.GOLD, false))
+		card.add_child(ring)
 	return card
 
-func on_back() -> void:
-	change_player.emit()
+const CARD_RADIUS := 22

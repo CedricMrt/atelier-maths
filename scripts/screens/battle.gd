@@ -144,7 +144,10 @@ func _build_hud() -> void:
 	var header := PanelContainer.new()
 	header.position = Vector2(285, -6)
 	header.size = Vector2(710, 96)
-	header.add_theme_stylebox_override("panel", Ui.bar_style())
+	var header_style := Ui.bar_style()
+	header_style.content_margin_top = 28
+	header_style.content_margin_bottom = 10
+	header.add_theme_stylebox_override("panel", header_style)
 	_ui_root.add_child(header)
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 0)
