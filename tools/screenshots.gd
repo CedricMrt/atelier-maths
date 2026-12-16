@@ -105,8 +105,16 @@ func _run() -> void:
 		await _wait(0.5)
 		await _shot("combat_erreur_indice")
 		await _answer()
-		await _wait(0.2)
-		await _shot("combat_attaque")
+		await _wait(0.22)
+		await _shot("combat_sort_charge")
+		await _wait(0.3)
+		await _shot("combat_sort_en_vol")
+		await _wait(0.22)
+		await _shot("combat_sort_impact")
+		await _wait(1.0)
+		await _answer_wrong()
+		await _wait(0.5)
+		await _shot("combat_sort_rate")
 		await _wait(1.0)
 
 	if _wanted("boss") or _wanted("victory"):
@@ -126,6 +134,9 @@ func _run() -> void:
 		if _wanted("victory"):
 			for i in 6:
 				await _answer()
+				if i == 5:
+					await _wait(1.0)
+					await _shot("boss_disparait")
 				await _wait(1.8)
 
 			await _wait(1.5)

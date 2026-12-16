@@ -7,6 +7,10 @@ signal map_requested
 signal replay_requested(zone_id: String)
 
 const Ui = preload("res://scripts/ui/ui.gd")
+const SpellFx = preload("res://scripts/ui/spell_fx.gd")
+const MUSIC_PATH := "res://assets/sons/battle.mp3"
+const MUSIC_DB := -10.0
+const HERO_HAND := Vector2(255, 520)
 const Zones = preload("res://scripts/data/zones.gd")
 const Avatars = preload("res://scripts/data/avatars.gd")
 const ZoneRunScript = preload("res://scripts/logic/zone_run.gd")
@@ -52,6 +56,8 @@ var _speech: Label
 var _stars: Label
 var _encounter_label: Label
 var _popup: Control
+var _fx: Node2D
+var _music: AudioStreamPlayer
 var _locked := false
 
 func setup(p_profile: String, p_zone: String) -> void:
@@ -75,6 +81,10 @@ func _build() -> void:
 	add_child(_ui_root)
 	_build_hud()
 	_build_question_card()
+	_fx = Node2D.new()
+	_fx.z_index = 20
+	add_child(_fx)
+	_start_music()
 
 func _build_background() -> void:
 	var tex: Texture2D = load(String(BG_PATHS.get(zone_id, BG_PATHS["village"])))
@@ -280,24 +290,59 @@ func _next_question() -> void:
 	_hint_label.text = ""
 	_feedback.text = "Choisis la bonne réponse pour lancer ton attaque."
 
+func _enemy_center() -> Vector2:
+	return _enemy.position + Vector2(_enemy.size.x * 0.5, _enemy.size.y * 0.55)
+
+func _hero_glow() -> void:
+	var tw := create_tween()
+	tw.tween_property(_hero, "modulate", Color(1.5, 1.4, 1.1), 0.1)
+	tw.tween_property(_hero, "modulate", Color.WHITE, 0.3)
+
+## Bonne réponse : l'ennemi encaisse (éclair de lumière + petit recul).
+func _enemy_struck() -> void:
+	var base := _enemy.position
+	var tw := create_tween()
+	tw.tween_property(_enemy, "modulate", Color(2.4, 2.1, 1.6), 0.07)
+	tw.parallel().tween_property(_enemy, "position:x", base.x + 22.0, 0.07)
+	tw.tween_property(_enemy, "modulate", Color.WHITE, 0.25)
+	tw.parallel().tween_property(_enemy, "position:x", base.x, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## Mauvaise réponse : le sort s'éteint, l'ennemi esquive d'un petit saut (aucun dégât, aucune moquerie).
+func _enemy_dodges() -> void:
+	var base := _enemy.position.y
+	var tw := create_tween()
+	tw.tween_property(_enemy, "position:y", base - 26.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_enemy, "position:y", base, 0.18).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
 func _on_answer(index: int) -> void:
 	if _locked or _popup != null:
 		return
 	var result: Dictionary = run.submit(int(_choices[index]))
+	_locked = true
+	_hero.play_attack()
+	_hero_glow()
 	if not result["correct"]:
 		_feedback.text = "Presque ! Essaie encore, tu ne perds rien."
-		_enemy.play_hit()
+		await SpellFx.cast(_fx, HERO_HAND, _enemy_center(), false)
+		_enemy_dodges()
+		await get_tree().create_timer(0.25).timeout
+		_locked = false
 		return
-	_locked = true
 	Profiles.add_stars(profile_id, Profiles.STARS_PER_CORRECT)
 	_stars.text = "★ %d" % int(Profiles.get_profile(profile_id).get("stars", 0))
-	_hero.play_attack()
 	_feedback.text = "Bien joué ! Ton attaque touche le gardien."
+	await SpellFx.cast(_fx, HERO_HAND, _enemy_center(), true)
+	_enemy_struck()
 	_update_pips()
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.35).timeout
 	if result["defeated"]:
-		_feedback.text = "Créature vaincue !" if not run.is_last() else "Le gardien s’incline !"
-		await get_tree().create_timer(0.9).timeout
+		var boss: bool = run.is_last()
+		_feedback.text = "Créature vaincue !" if not boss else "Le gardien s’incline !"
+		if boss:
+			_fade_music()
+		await SpellFx.vanish(_fx, _enemy, _enemy_center(), boss)
+		_enemy.visible = false
+		await get_tree().create_timer(0.4).timeout
 		if result["finished"]:
 			_finish_zone()
 			return
@@ -307,6 +352,32 @@ func _on_answer(index: int) -> void:
 		await _play_intro(false)
 	else:
 		_next_question()
+
+# ---------- Musique du combat : du premier combat de la zone jusqu'au gardien ----------
+
+func _start_music() -> void:
+	var stream: AudioStream = null
+	if ResourceLoader.exists(MUSIC_PATH):
+		stream = load(MUSIC_PATH)
+	elif FileAccess.file_exists(MUSIC_PATH):
+		stream = AudioStreamMP3.load_from_file(MUSIC_PATH)
+	if stream == null:
+		return
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	_music = AudioStreamPlayer.new()
+	_music.stream = stream
+	_music.volume_db = -40.0
+	add_child(_music)
+	_music.play()
+	create_tween().tween_property(_music, "volume_db", MUSIC_DB, 1.5)
+
+func _fade_music() -> void:
+	if _music == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(_music, "volume_db", -40.0, 1.6)
+	tw.tween_callback(_music.stop)
 
 func _update_pips() -> void:
 	var e: Encounter = run.current() as Encounter
