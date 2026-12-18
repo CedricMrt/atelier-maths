@@ -10,7 +10,6 @@ const Ui = preload("res://scripts/ui/ui.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const MUSIC_PATH := "res://assets/sons/battle.mp3"
 const MUSIC_DB := -10.0
-const HERO_HAND := Vector2(255, 520)
 const Zones = preload("res://scripts/data/zones.gd")
 const Avatars = preload("res://scripts/data/avatars.gd")
 const ZoneRunScript = preload("res://scripts/logic/zone_run.gd")
@@ -24,7 +23,9 @@ const BG_PATHS := {
 
 # Échelle du monde : 1 unité = WORLD_PPU pixels, pour le héros, les créatures et les gardiens.
 const WORLD_PPU := 120.0
-const GROUND_Y := 665.0
+## Ligne de sol (y des pieds) propre à chaque décor : les personnages marchent sur le chemin.
+const GROUNDS := {"village": 588.0, "foret": 576.0, "grotte": 580.0, "chateau": 625.0, "marais": 565.0}
+const DEFAULT_GROUND := 625.0
 const HERO_HEIGHT := 2.5
 const HERO_MAX_WIDTH := 2.8
 const CREATURE_HEIGHT := 1.5
@@ -106,9 +107,15 @@ func _build_background() -> void:
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
 
+func _ground_y() -> float:
+	return float(GROUNDS.get(zone_id, DEFAULT_GROUND))
+
+func _hero_hand() -> Vector2:
+	return Vector2(255, _ground_y() - 145.0)
+
 func _build_actors() -> void:
 	_hero = ActorView.new()
-	_hero.position = Vector2(-20, 235)
+	_hero.position = Vector2(-20, _ground_y() - 430.0)
 	_hero.size = Vector2(340, 430)
 	_hero.custom_minimum_size = Vector2(340, 430)
 	var av: Dictionary = Avatars.get_avatar(String(_profile.get("avatar_id", "")))
@@ -119,12 +126,12 @@ func _build_actors() -> void:
 
 ## Un ennemi à la bonne taille : tout le monde est cadré à la même échelle (WORLD_PPU), donc une
 ## créature est vraiment plus petite que le héros, et le gardien plus grand que lui.
-## Les pieds de tous les personnages reposent sur la même ligne (y = GROUND_Y).
+## Les pieds de tous les personnages reposent sur la même ligne (y = _ground_y()).
 func _make_enemy(e: Encounter) -> ActorView:
 	var view := ActorView.new()
 	var boss := e.is_guardian()
 	view.size = Vector2(400, 420) if boss else Vector2(300, 315)
-	view.position = Vector2(860 if boss else 945, GROUND_Y - view.size.y)
+	view.position = Vector2(860 if boss else 945, _ground_y() - view.size.y)
 	view.custom_minimum_size = view.size
 	view.setup_model(String(e.model), BOSS_HEIGHT if boss else CREATURE_HEIGHT, -PI / 2.0, false, WORLD_PPU, BOSS_MAX_WIDTH if boss else CREATURE_MAX_WIDTH)
 	return view
@@ -323,7 +330,7 @@ func _on_answer(index: int) -> void:
 	_hero_glow()
 	if not result["correct"]:
 		_feedback.text = "Presque ! Essaie encore, tu ne perds rien."
-		await SpellFx.cast(_fx, HERO_HAND, _enemy_center(), false)
+		await SpellFx.cast(_fx, _hero_hand(), _enemy_center(), false)
 		_enemy_dodges()
 		await get_tree().create_timer(0.25).timeout
 		_locked = false
@@ -331,7 +338,7 @@ func _on_answer(index: int) -> void:
 	Profiles.add_stars(profile_id, Profiles.STARS_PER_CORRECT)
 	_stars.text = "★ %d" % int(Profiles.get_profile(profile_id).get("stars", 0))
 	_feedback.text = "Bien joué ! Ton attaque touche le gardien."
-	await SpellFx.cast(_fx, HERO_HAND, _enemy_center(), true)
+	await SpellFx.cast(_fx, _hero_hand(), _enemy_center(), true)
 	_enemy_struck()
 	_update_pips()
 	await get_tree().create_timer(0.35).timeout
@@ -397,7 +404,7 @@ func _play_intro(first: bool) -> void:
 	_ui_root.visible = false
 	_enemy.visible = false
 	_hero.visible = true
-	_hero.position = Vector2(-320, 235)
+	_hero.position = Vector2(-320, _ground_y() - 430.0)
 	_hero.play_run()
 	var target_bg := -float(run.index) * 1280.0
 	var tw := create_tween()
